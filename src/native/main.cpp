@@ -601,7 +601,13 @@ int main(int argc, char** argv) {
     // display hardware scales them to the screen: the GPU no longer runs a full-screen scaling pass every frame
     // (FSR / Catmull-Rom to 2400x1080 cost it 6+ ms on a Mali). The game is told the buffer size, so the swap chain,
     // the client area and the surface all agree. Setting hw_scale (Android default 1).
-    if (SettingInt("hw_scale", 1)) {
+    // HONOR/HUAWEI compositors scale such buffers twice (only the top-left part of the frame is shown), so skip it there.
+    char hw_mfr[PROP_VALUE_MAX] = "";
+    __system_property_get("ro.product.manufacturer", hw_mfr);
+    const bool bad_scaler = strcasecmp(hw_mfr, "HONOR") == 0 || strcasecmp(hw_mfr, "HUAWEI") == 0;
+    if (bad_scaler && SettingInt("hw_scale", 1))
+        Log("window buffers: kept at the screen size on %s (its display scales them wrongly, outlast-re #10)", hw_mfr);
+    if (!bad_scaler && SettingInt("hw_scale", 1)) {
         int rw, rh;
         ClientSize(&rw, &rh);
         const bool fill = SettingInt("screen_fill", 0) != 0;
