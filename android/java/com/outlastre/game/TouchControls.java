@@ -1049,7 +1049,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am != null) am.set(AlarmManager.RTC, System.currentTimeMillis() + 400, pi);
         if (ctx instanceof Activity) ((Activity) ctx).finishAffinity();
-        System.exit(0);
+        android.os.Process.killProcess(android.os.Process.myPid());  // exit(0) runs static destructors under live audio threads
     }
 
     // ---- drawing ----

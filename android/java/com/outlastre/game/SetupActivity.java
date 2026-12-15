@@ -142,6 +142,10 @@ public class SetupActivity extends Activity {
         } catch (ErrnoException ignored) {
             // the bundled drivers are used
         }
+        try {
+            Os.setenv("OUTLASTRE_SETUP", "1", true);  // tells GameActivity that the env above was set in this process
+        } catch (ErrnoException ignored) {
+        }
         startActivity(new Intent(this, GameActivity.class));
         finish();
     }

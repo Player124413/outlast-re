@@ -1,6 +1,7 @@
 package com.outlastre.game;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -188,7 +189,7 @@ public class GameActivity extends SDLActivity {
      */
     @Override
     protected void onDestroy() {
-        if (isFinishing()) android.os.Process.killProcess(android.os.Process.myPid());
+        if (isFinishing() && !redirected) android.os.Process.killProcess(android.os.Process.myPid());
         super.onDestroy();
     }
 
@@ -215,8 +216,26 @@ public class GameActivity extends SDLActivity {
         getWindow().setAttributes(lp);
     }
 
+    // Set when this process was started without SetupActivity (recreated from recents after the system killed it).
+    private boolean redirected;
+
+    /** Skips loading the native libraries when redirecting: SDL then takes its "broken libraries" path and runs no native code. */
+    @Override
+    public void loadLibraries() {
+        if (redirected) throw new UnsatisfiedLinkError("redirected to setup");
+        super.loadLibraries();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // The game folder and driver env come from SetupActivity; a process that lacks them goes through it first.
+        redirected = Os.getenv("OUTLASTRE_SETUP") == null;
+        if (redirected) {
+            super.onCreate(savedInstanceState);  // required by Activity; loadLibraries is skipped above
+            startActivity(new Intent(this, SetupActivity.class));
+            finish();
+            return;
+        }
         // The native side loads the bundled Vulkan driver (Turnip, on Adreno) from the extracted libraries.
         try {
             Os.setenv("OUTLASTRE_NATIVE_LIB_DIR", getApplicationInfo().nativeLibraryDir, true);
